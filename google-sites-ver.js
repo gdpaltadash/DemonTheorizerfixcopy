@@ -155,7 +155,7 @@
 	</div>
 	<script>
 			
-    const VERSION = "1.1.2";
+    const VERSION = "1.2.0";
     const VERSION_CHECKING=false;
     window.getVersionOnGithub=function(){
         return fetch("https://raw.githubusercontent.com/FiNiTe-Weeb/DemonTheorizer/main/VERSION").then(function(resp){return resp.text();})
@@ -557,40 +557,24 @@
         if(progress>100){progress=100;}//sorry guys ur not allowed to have fun :trol
         if(progress<requirement){
             return 0;
-        }else{//god this was a pain to write out
+        }else{
+            //Same as Demon::score in stadust/pointercrate (pointercrate-demonlist/src/demon/mod.rs)
             let score;
-	    if(55<position && position<=150){
-                let b=6.273;
-                score=56.191*Math.pow(2,(54.147-(position+3.2))*Math.log(50)/99)+b;
-            } else if(35 < position && position <= 55){
-                let g = 1.036;
-                let h = 25.071;
-                score=212.61 * (
-                    Math.pow(g, 1 - position)
-                ) + h;
-            }else if(20 < position && position <= 35){
-                let c = 1.0099685;
-                let d = 31.152;
-                score= (250 - 83.389) * (Math.pow(c,2-position)) - d
-            }else if(0 < position && position <= 20){
-                let e = 1.168;
-                let f = 100.39;
-                score=(250 - f) * (
-                    Math.pow(e,1-position)
-                ) + f
+            if(56<=position && position<=150){
+                score=1.039035131*((185.7*Math.exp(-0.02715*position))+14.84);
+            }else if(36<=position && position<=55){
+                score=1.0371139743*((212.61*Math.pow(1.036,1-position))+25.071);
+            }else if(21<=position && position<=35){
+                score=((250-83.389)*Math.pow(1.0099685,2-position)-31.152)*1.0371139743;
+            }else if(4<=position && position<=20){
+                score=((326.1*Math.exp(-0.0871*position))+51.09)*1.037117142;
+            }else if(1<=position && position<=3){
+                score=(-18.2899079915*position)+368.2899079915;
             }else{
                 score=0;
             }
             if(progress!==100){
-                score=
-                (
-                    score * Math.pow(5,
-                    (
-                        (progress - requirement)
-                        /
-                        (100 - requirement))
-                    )
-                )/10;
+                score=(score*Math.pow(5,(progress-requirement)/(100-requirement)))/10;
             }
             return score;
         }

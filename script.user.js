@@ -2,9 +2,9 @@
 // @name         DemonTheorizer
 // @namespace    what does this do
 // @version      1.2.0
-// @homepage     https://github.com/FiNiTe-Weeb/DemonTheorizer
-// @updateURL    https://raw.githubusercontent.com/FiNiTe-Weeb/DemonTheorizer/main/script.user.js
-// @downloadURL  https://raw.githubusercontent.com/FiNiTe-Weeb/DemonTheorizer/main/script.user.js
+// @homepage: https://github.com/gdpaltadash/DemonTheorizerfixcopy
+// @updateURL    https://raw.githubusercontent.com/gdpaltadash/DemonTheorizerfixcopy/main/script.user.js
+// @downloadURL  https://raw.githubusercontent.com/gdpaltadash/DemonTheorizerfixcopy/main/script.user.js
 // @description  How many list Geometry Dash Pointercrate official demonlist points would I have if I got x% on y demon?????
 // @author       FiNiTe#8429 on Discord
 // @match        https://pointercrate.com/demonlist/statsviewer/

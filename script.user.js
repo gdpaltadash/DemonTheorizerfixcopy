@@ -1,22 +1,23 @@
 // ==UserScript==
 // @name         DemonTheorizer
 // @namespace    what does this do
-// @version      1.2.0
-// @homepage: https://github.com/gdpaltadash/DemonTheorizerfixcopy
+// @version      1.3.0
+// @homepage     https://github.com/gdpaltadash/DemonTheorizerfixcopy
 // @updateURL    https://raw.githubusercontent.com/gdpaltadash/DemonTheorizerfixcopy/main/script.user.js
 // @downloadURL  https://raw.githubusercontent.com/gdpaltadash/DemonTheorizerfixcopy/main/script.user.js
 // @description  How many list Geometry Dash Pointercrate official demonlist points would I have if I got x% on y demon?????
 // @author       FiNiTe#8429 on Discord
-// @match        https://pointercrate.com/demonlist/statsviewer/
+// @match        https://pointercrate.com/demonlist/statsviewer/*
+// @match        https://pointercrate.com/ratedplus/statsviewer/*
 // @grant        none
 // ==/UserScript==
 
 (function() {
     'use strict';
-    const VERSION = "1.2.0";
+    const VERSION = "1.3.0";
     const VERSION_CHECKING=true;
     window.getVersionOnGithub=function(){
-        return fetch("https://raw.githubusercontent.com/FiNiTe-Weeb/DemonTheorizer/main/VERSION").then(function(resp){return resp.text();})
+        return fetch("https://raw.githubusercontent.com/gdpaltadash/DemonTheorizerfixcopy/main/VERSION").then(function(resp){return resp.text();})
     }
     window.getCurrentVersion=function(){
         return VERSION;
@@ -69,18 +70,19 @@
                 thisRef.rRecs={};
                 for(let i=0;i<unsortedRecords.length;i++){
                     let item=unsortedRecords[i];
-                    if(!(item.demon.position>LIMIT_DEMONS_NUMBER)){
+                    if(inLimit(getPos(item.demon))){
                         thisRef.rRecs[item.demon.id]={progress:item.progress};
                     }
                 }
                 let verifiedRecords=playerDat.data.verified;
                 for(let i=0;i<verifiedRecords.length;i++){
                     let item=verifiedRecords[i];
-                    if(!(item.position>LIMIT_DEMONS_NUMBER)){
+                    if(inLimit(getPos(item))){
                         thisRef.rRecs[item.id]={progress:100};
                     }
                 }
 
+                thisRef.ptsRemote=RATED?playerDat.data.rated_score:playerDat.data.score;
                 //calc real pts
                 let pts=getPtsFromArr(thisRef.rRecs);
                 thisRef.ptsLocal=pts;
@@ -106,7 +108,7 @@
         undoTRec(demID){
             let rRec=this.rRecs[demID];
             if(rRec){
-                this.tRecs[demID]={prog:rRec.prog};
+                this.tRecs[demID]={progress:rRec.progress};
             }else{
                 delete this.tRecs[demID];
             }
@@ -181,7 +183,7 @@
                     resultEl.style.borderColor="rgba(255,0,0,1)";
                 break;
             }
-            resultEl.innerText="Theoretical pts: "+round(calcState.currentPlayer.ptsTheoretical)+", real pts: "+round(calcState.currentPlayer.ptsLocal)+", resulting in a difference of "+(diff>0?"+":"")+round(diff)+" pts.";
+            resultEl.innerText=(RATED?"[Rated+ list] ":"")+"Theoretical pts: "+round(calcState.currentPlayer.ptsTheoretical)+", real pts: "+round(calcState.currentPlayer.ptsLocal)+", resulting in a difference of "+(diff>0?"+":"")+round(diff)+" pts."+(calcState.currentPlayer.ptsRemote!=null?" (pointercrate says: "+round(calcState.currentPlayer.ptsRemote)+")":"");
         }
 
         /*
@@ -256,7 +258,8 @@
             this.demonPositionToId={};
             this.demonIDtoIndex={};
             for(let i=0;i<demons.length;i++){
-                this.demonPositionToId[demons[i].position]=demons[i].id;
+                let p=getPos(demons[i]);
+                if(p!=null){this.demonPositionToId[p]=demons[i].id;}
                 this.demonIDtoIndex[demons[i].id]=i;
             }
             this.ready=true;
@@ -281,6 +284,14 @@
 
     const TEST=false;
     const LIMIT_DEMONS_NUMBER=150;
+    //on /ratedplus/ the list uses its own positions (rated_position) instead of the normal list positions
+    const RATED=window.location.pathname.startsWith("/ratedplus");
+    //position of a demon object (from the API) on the list currently being viewed, null if it isn't on that list
+    function getPos(demon){
+        let p=RATED?demon.rated_position:demon.position;
+        return (p===undefined)?null:p;
+    }
+    function inLimit(pos){return pos!=null&&pos<=LIMIT_DEMONS_NUMBER;}
 
     let log=new Logger();
     if(TEST){
@@ -318,14 +329,16 @@
     * @param pageLength - Self explanatory, also please make sure its a number
     * @returns - Promise that resolves in array of demons.
     */
-    function demonLoader(afterPage=0,pageLength=75,limit=LIMIT_DEMONS_NUMBER){//todo: this is a mess omfg
-        log.i("loading page "+(afterPage+1));
+    function demonLoader(afterPos=0,pageLength=75){
+        log.i("loading demons after position "+afterPos);
         let fetchPromise=new Promise(function(res,rej){//todo: handle error idk
-            fetch("https://pointercrate.com/api/v2/demons/listed?limit="+Math.min(pageLength,limit)+"&after="+(afterPage*pageLength)).then(function(resp){
+            fetch("https://pointercrate.com/api/v2/demons/listed?limit="+pageLength+"&after="+afterPos).then(function(resp){
                 return resp.json();
             }).then(function(data){
-                if(data.length>=pageLength&&limit>pageLength){//probably not last page
-                    let prom=appendPromiseArr(data,demonLoader(afterPage+1,pageLength,limit-pageLength));
+                //on the rated list, unrated demons are in between so more normal-list positions need to be loaded to reach rated #150
+                let reachedLimit=data.some(function(d){let p=getPos(d);return p!=null&&p>=LIMIT_DEMONS_NUMBER;});
+                if(data.length>=pageLength&&!reachedLimit){//not last page
+                    let prom=appendPromiseArr(data,demonLoader(data[data.length-1].position,pageLength));
                     res(prom);
                 }else{//last page
                     res(data);
@@ -352,10 +365,10 @@
         if(calcState.ready){
             let demon=calcState.getDemonByID(demonID);
             if(demon){
-                if(demon.position>75&&(progress<100)){
+                if(getPos(demon)>75&&(progress<100)){
                     return 0;
                 }else{
-                    return pointFormula(demon.position,progress,demon.requirement);
+                    return pointFormula(getPos(demon),progress,demon.requirement);
                 }
             }else{
                 log.e("Attempted to call getPointsForRecord on non-existant demon!! id: "+demonID);
@@ -535,7 +548,7 @@
 
             let pos=1;
             let demon=null;
-            while(demon=calcState.getDemonByPosition(pos)){//yes u can put assignments in there, condition is true if value assigned is truthy
+            while(pos<=LIMIT_DEMONS_NUMBER&&(demon=calcState.getDemonByPosition(pos))){//yes u can put assignments in there, condition is true if value assigned is truthy
                 try{
                     let option=document.createElement("option");
                     option.setAttribute("value",demon.id);
